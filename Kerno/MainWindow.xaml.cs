@@ -12,7 +12,9 @@ namespace Kerno
         private static readonly System.Windows.Media.Brush StoppedBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x9C, 0xA3, 0xAF));
 
         private readonly NginxConfigService _nginxConfig;
+        private readonly SslCertificateService _sslService;
         private readonly HostsFileService _hostsFile;
+        private readonly ProjectScaffoldService _projectScaffold;
         private readonly QuickActionsService _quickActions;
         private readonly TrayIconService _trayIcon;
         private readonly ProcessManager _nginx;
@@ -26,8 +28,10 @@ namespace Kerno
             string baseDir = AppContext.BaseDirectory;
 
             _nginxConfig = new NginxConfigService(baseDir);
-            _nginxConfig.EnsureConfig();
+            _sslService = new SslCertificateService(baseDir);
+            _nginxConfig.EnsureConfig(_sslService.GetExistingCertificates());
             _hostsFile = new HostsFileService();
+            _projectScaffold = new ProjectScaffoldService(baseDir);
             _quickActions = new QuickActionsService(baseDir);
 
             string nginxDir = Path.Combine(baseDir, "bin", "nginx");
@@ -47,8 +51,8 @@ namespace Kerno
             _trayIcon = new TrayIconService(
                 onShowWindow: RestoreFromTray,
                 onToggleAll: ToggleAllFromTray,
-                onOpenWeb: () => RunQuickAction(() => _quickActions.OpenBrowser()),
-                onOpenSite: domain => RunQuickAction(() => _quickActions.OpenBrowser($"http://{domain}")),
+                onOpenWeb: () => RunQuickAction(() => _quickActions.OpenBrowser($"{ActiveWebScheme}://localhost")),
+                onOpenSite: domain => RunQuickAction(() => _quickActions.OpenBrowser($"{ActiveWebScheme}://{domain}")),
                 onOpenWww: () => RunQuickAction(() => _quickActions.OpenWebRoot()),
                 onOpenTerminal: () => RunQuickAction(() => _quickActions.OpenTerminal()),
                 onExit: Close
@@ -121,9 +125,17 @@ namespace Kerno
             UpdateUiState();
         }
 
+        private void BtnTheme_Click(object sender, RoutedEventArgs e)
+        {
+            ThemeService.ToggleTheme(AppContext.BaseDirectory);
+            UpdateUiState();
+        }
+
+        private string ActiveWebScheme => _sslService.HasCertificates ? "https" : "http";
+
         private void BtnOpenWeb_Click(object sender, RoutedEventArgs e)
         {
-            RunQuickAction(() => _quickActions.OpenBrowser());
+            RunQuickAction(() => _quickActions.OpenBrowser($"{ActiveWebScheme}://localhost"));
         }
 
         private void BtnOpenWww_Click(object sender, RoutedEventArgs e)
@@ -134,6 +146,48 @@ namespace Kerno
         private void BtnOpenTerminal_Click(object sender, RoutedEventArgs e)
         {
             RunQuickAction(() => _quickActions.OpenTerminal());
+        }
+
+        private async void BtnNewSite_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new CreateProjectWindow(ActiveWebScheme, _projectScaffold.IsComposerAvailable)
+            {
+                Owner = this
+            };
+
+            if (dialog.ShowDialog() != true)
+            {
+                return;
+            }
+
+            BtnNewSite.IsEnabled = false;
+            try
+            {
+                var (ok, domain, message) = await _projectScaffold.CreateProjectAsync(dialog.ProjectName, dialog.SelectedTemplate);
+                if (!ok || string.IsNullOrEmpty(domain))
+                {
+                    MessageBox.Show(message, "Kerno", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                PrepareNginxAndHosts();
+
+                if (_nginx.IsRunning)
+                {
+                    var (reloadOk, reloadMessage) = _nginxConfig.ReloadNginx();
+                    if (!reloadOk)
+                    {
+                        MessageBox.Show(reloadMessage, "Kerno", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                }
+
+                UpdateUiState();
+                RunQuickAction(() => _quickActions.OpenBrowser($"{ActiveWebScheme}://{domain}"));
+            }
+            finally
+            {
+                BtnNewSite.IsEnabled = true;
+            }
         }
 
         private void BtnReloadSites_Click(object sender, RoutedEventArgs e)
@@ -162,6 +216,14 @@ namespace Kerno
                     MessageBox.Show(message, "Kerno", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
             });
+        }
+
+        private void LstVirtualHosts_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (LstVirtualHosts.SelectedItem is string domain && !string.IsNullOrWhiteSpace(domain))
+            {
+                RunQuickAction(() => _quickActions.OpenBrowser($"{ActiveWebScheme}://{domain}"));
+            }
         }
 
         private static void RunQuickAction(Action action)
@@ -262,20 +324,32 @@ namespace Kerno
             var domains = _nginxConfig.GetVirtualHosts().Select(v => v.Domain).ToList();
 
             BtnMaster.Content = allRunning ? "Detener todo" : "Iniciar todo";
+            BtnTheme.Content = ThemeService.CurrentTheme == AppTheme.Dark ? "Tema: Oscuro" : "Tema: Claro";
             _trayIcon.UpdateState(allRunning, domains);
 
-            TxtVirtualHosts.Text = domains.Count > 0
-                ? $"Virtual Hosts: {string.Join(", ", domains)}"
-                : "Virtual Hosts (.test): ninguno detectado";
+            string sslTag = _sslService.HasCertificates ? " (HTTPS)" : string.Empty;
+            TxtVirtualHostsHeader.Text = $"Virtual Hosts (.test){sslTag}";
+            LstVirtualHosts.ItemsSource = domains;
+            TxtNoVirtualHosts.Visibility = domains.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void PrepareNginxAndHosts()
         {
-            var vhosts = _nginxConfig.EnsureConfig();
-            var (ok, message) = _hostsFile.SyncVirtualHosts(vhosts.Select(v => v.Domain));
-            if (!ok)
+            var currentHosts = _nginxConfig.GetVirtualHosts();
+            var domains = currentHosts.Select(v => v.Domain).ToList();
+
+            var (sslOk, sslCerts, sslMessage) = _sslService.EnsureCertificates(domains);
+            if (!sslOk)
             {
-                MessageBox.Show(message, "Kerno", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(sslMessage, "Kerno", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+
+            _nginxConfig.EnsureConfig(sslCerts);
+
+            var (hostsOk, hostsMessage) = _hostsFile.SyncVirtualHosts(domains);
+            if (!hostsOk)
+            {
+                MessageBox.Show(hostsMessage, "Kerno", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
 
