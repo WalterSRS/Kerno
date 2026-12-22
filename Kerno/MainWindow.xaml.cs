@@ -17,6 +17,7 @@ namespace Kerno
         private readonly ProjectScaffoldService _projectScaffold;
         private readonly WebStackInstallerService _webStackInstaller;
         private readonly MariaDbInstallerService _mariaDbInstaller;
+        private readonly AdminerService _adminerService;
         private readonly QuickActionsService _quickActions;
         private readonly TrayIconService _trayIcon;
         private readonly ProcessManager _nginx;
@@ -39,6 +40,7 @@ namespace Kerno
             _projectScaffold = new ProjectScaffoldService(baseDir);
             _webStackInstaller = new WebStackInstallerService(baseDir);
             _mariaDbInstaller = new MariaDbInstallerService(baseDir);
+            _adminerService = new AdminerService(baseDir);
             _quickActions = new QuickActionsService(baseDir);
 
             string nginxDir = Path.Combine(baseDir, "bin", "nginx");
@@ -270,6 +272,39 @@ namespace Kerno
                     MessageBox.Show(message, "Kerno", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
             });
+        }
+
+        private async void BtnOpenDbAdmin_Click(object sender, RoutedEventArgs e)
+        {
+            if (!_nginx.IsRunning || !_php.IsRunning)
+            {
+                MessageBox.Show(
+                    "Inicia Nginx y PHP primero (con 'Iniciar todo') para abrir Adminer.",
+                    "Kerno",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information
+                );
+                return;
+            }
+
+            BtnOpenDbAdmin.IsEnabled = false;
+            BtnOpenDbAdmin.Content = "Abriendo...";
+            try
+            {
+                var (ok, message) = await _adminerService.EnsureInstalledAsync();
+                if (!ok)
+                {
+                    MessageBox.Show(message, "Kerno", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                RunQuickAction(() => _quickActions.OpenBrowser($"{ActiveWebScheme}://localhost/adminer.php?server=127.0.0.1&username=root"));
+            }
+            finally
+            {
+                BtnOpenDbAdmin.Content = "Administrar BD (Adminer)";
+                BtnOpenDbAdmin.IsEnabled = true;
+            }
         }
 
         private void LstVirtualHosts_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
