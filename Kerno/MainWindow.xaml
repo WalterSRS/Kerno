@@ -191,22 +191,30 @@
                     Click="BtnOpenTerminal_Click" />
         </Grid>
 
-        <!-- Recarga y Logs -->
+        <!-- Recarga, Nuevo sitio y Logs -->
         <Grid Grid.Row="4" Margin="0,8,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="8" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <Button x:Name="BtnReloadSites"
+            <Button x:Name="BtnNewSite"
                     Grid.Column="0"
+                    Content="Nuevo sitio"
+                    Height="32"
+                    Click="BtnNewSite_Click" />
+
+            <Button x:Name="BtnReloadSites"
+                    Grid.Column="2"
                     Content="Recargar .test"
                     Height="32"
                     Click="BtnReloadSites_Click" />
 
             <Button x:Name="BtnOpenLogs"
-                    Grid.Column="2"
+                    Grid.Column="4"
                     Content="Logs (error.log)"
                     Height="32"
                     Click="BtnOpenLogs_Click" />
