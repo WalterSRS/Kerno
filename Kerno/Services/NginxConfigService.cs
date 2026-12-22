@@ -69,9 +69,10 @@ namespace Kerno.Services
 
         /// <summary>
         /// Genera o actualiza nginx.conf usando rutas dinámicas basadas en AppContext.BaseDirectory
-        /// con barras normales (/) para compatibilidad con php-cgi.exe, incluyendo los Virtual Hosts *.test.
+        /// con barras normales (/) para compatibilidad con php-cgi.exe, incluyendo los Virtual Hosts *.test
+        /// y soporte SSL opcional si se proporcionan certificados.
         /// </summary>
-        public IReadOnlyList<VirtualHostEntry> EnsureConfig()
+        public IReadOnlyList<VirtualHostEntry> EnsureConfig(SslCertificatePaths? sslCerts = null)
         {
             Directory.CreateDirectory(DocumentRootPath);
 
@@ -83,12 +84,12 @@ namespace Kerno.Services
 
             var virtualHosts = GetVirtualHosts();
             var serverBlocks = new StringBuilder();
-            serverBlocks.AppendLine(BuildServerBlock("localhost", DocumentRootPath));
+            serverBlocks.AppendLine(BuildServerBlock("localhost", DocumentRootPath, sslCerts));
 
             foreach (var vhost in virtualHosts)
             {
                 serverBlocks.AppendLine();
-                serverBlocks.AppendLine(BuildServerBlock(vhost.Domain, vhost.RootPath));
+                serverBlocks.AppendLine(BuildServerBlock(vhost.Domain, vhost.RootPath, sslCerts));
             }
 
             string configContent = $$"""
@@ -157,15 +158,28 @@ namespace Kerno.Services
             }
         }
 
-        private static string BuildServerBlock(string serverName, string rootPath)
+        private static string BuildServerBlock(string serverName, string rootPath, SslCertificatePaths? sslCerts)
         {
-            string normalizedRoot = rootPath
-                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                .Replace('\\', '/');
+            string normalizedRoot = NormalizeNginxPath(rootPath);
+
+            string sslDirectives = string.Empty;
+            if (sslCerts != null &&
+                File.Exists(sslCerts.CertificatePath) &&
+                File.Exists(sslCerts.PrivateKeyPath))
+            {
+                string certPath = NormalizeNginxPath(sslCerts.CertificatePath);
+                string keyPath = NormalizeNginxPath(sslCerts.PrivateKeyPath);
+                sslDirectives = $$"""
+
+                        listen       443 ssl;
+                        ssl_certificate      "{{certPath}}";
+                        ssl_certificate_key  "{{keyPath}}";
+                """;
+            }
 
             return $$"""
                     server {
-                        listen       80;
+                        listen       80;{{sslDirectives}}
                         server_name  {{serverName}};
 
                         root   "{{normalizedRoot}}";
@@ -188,6 +202,13 @@ namespace Kerno.Services
                         }
                     }
                 """;
+        }
+
+        private static string NormalizeNginxPath(string path)
+        {
+            return path
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                .Replace('\\', '/');
         }
 
         private static string SanitizeHostLabel(string folderName)

@@ -12,6 +12,7 @@ namespace Kerno
         private static readonly System.Windows.Media.Brush StoppedBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x9C, 0xA3, 0xAF));
 
         private readonly NginxConfigService _nginxConfig;
+        private readonly SslCertificateService _sslService;
         private readonly HostsFileService _hostsFile;
         private readonly QuickActionsService _quickActions;
         private readonly TrayIconService _trayIcon;
@@ -26,7 +27,8 @@ namespace Kerno
             string baseDir = AppContext.BaseDirectory;
 
             _nginxConfig = new NginxConfigService(baseDir);
-            _nginxConfig.EnsureConfig();
+            _sslService = new SslCertificateService(baseDir);
+            _nginxConfig.EnsureConfig(_sslService.GetExistingCertificates());
             _hostsFile = new HostsFileService();
             _quickActions = new QuickActionsService(baseDir);
 
@@ -47,8 +49,8 @@ namespace Kerno
             _trayIcon = new TrayIconService(
                 onShowWindow: RestoreFromTray,
                 onToggleAll: ToggleAllFromTray,
-                onOpenWeb: () => RunQuickAction(() => _quickActions.OpenBrowser()),
-                onOpenSite: domain => RunQuickAction(() => _quickActions.OpenBrowser($"http://{domain}")),
+                onOpenWeb: () => RunQuickAction(() => _quickActions.OpenBrowser($"{ActiveWebScheme}://localhost")),
+                onOpenSite: domain => RunQuickAction(() => _quickActions.OpenBrowser($"{ActiveWebScheme}://{domain}")),
                 onOpenWww: () => RunQuickAction(() => _quickActions.OpenWebRoot()),
                 onOpenTerminal: () => RunQuickAction(() => _quickActions.OpenTerminal()),
                 onExit: Close
@@ -121,9 +123,11 @@ namespace Kerno
             UpdateUiState();
         }
 
+        private string ActiveWebScheme => _sslService.HasCertificates ? "https" : "http";
+
         private void BtnOpenWeb_Click(object sender, RoutedEventArgs e)
         {
-            RunQuickAction(() => _quickActions.OpenBrowser());
+            RunQuickAction(() => _quickActions.OpenBrowser($"{ActiveWebScheme}://localhost"));
         }
 
         private void BtnOpenWww_Click(object sender, RoutedEventArgs e)
@@ -264,18 +268,29 @@ namespace Kerno
             BtnMaster.Content = allRunning ? "Detener todo" : "Iniciar todo";
             _trayIcon.UpdateState(allRunning, domains);
 
+            string sslTag = _sslService.HasCertificates ? " (HTTPS)" : string.Empty;
             TxtVirtualHosts.Text = domains.Count > 0
-                ? $"Virtual Hosts: {string.Join(", ", domains)}"
-                : "Virtual Hosts (.test): ninguno detectado";
+                ? $"Virtual Hosts{sslTag}: {string.Join(", ", domains)}"
+                : $"Virtual Hosts (.test){sslTag}: ninguno detectado";
         }
 
         private void PrepareNginxAndHosts()
         {
-            var vhosts = _nginxConfig.EnsureConfig();
-            var (ok, message) = _hostsFile.SyncVirtualHosts(vhosts.Select(v => v.Domain));
-            if (!ok)
+            var currentHosts = _nginxConfig.GetVirtualHosts();
+            var domains = currentHosts.Select(v => v.Domain).ToList();
+
+            var (sslOk, sslCerts, sslMessage) = _sslService.EnsureCertificates(domains);
+            if (!sslOk)
             {
-                MessageBox.Show(message, "Kerno", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(sslMessage, "Kerno", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+
+            _nginxConfig.EnsureConfig(sslCerts);
+
+            var (hostsOk, hostsMessage) = _hostsFile.SyncVirtualHosts(domains);
+            if (!hostsOk)
+            {
+                MessageBox.Show(hostsMessage, "Kerno", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
 
