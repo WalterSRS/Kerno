@@ -125,6 +125,12 @@ namespace Kerno
             UpdateUiState();
         }
 
+        private void BtnTheme_Click(object sender, RoutedEventArgs e)
+        {
+            ThemeService.ToggleTheme(AppContext.BaseDirectory);
+            UpdateUiState();
+        }
+
         private string ActiveWebScheme => _sslService.HasCertificates ? "https" : "http";
 
         private void BtnOpenWeb_Click(object sender, RoutedEventArgs e)
@@ -210,6 +216,14 @@ namespace Kerno
                     MessageBox.Show(message, "Kerno", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
             });
+        }
+
+        private void LstVirtualHosts_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (LstVirtualHosts.SelectedItem is string domain && !string.IsNullOrWhiteSpace(domain))
+            {
+                RunQuickAction(() => _quickActions.OpenBrowser($"{ActiveWebScheme}://{domain}"));
+            }
         }
 
         private static void RunQuickAction(Action action)
@@ -310,12 +324,13 @@ namespace Kerno
             var domains = _nginxConfig.GetVirtualHosts().Select(v => v.Domain).ToList();
 
             BtnMaster.Content = allRunning ? "Detener todo" : "Iniciar todo";
+            BtnTheme.Content = ThemeService.CurrentTheme == AppTheme.Dark ? "Tema: Oscuro" : "Tema: Claro";
             _trayIcon.UpdateState(allRunning, domains);
 
             string sslTag = _sslService.HasCertificates ? " (HTTPS)" : string.Empty;
-            TxtVirtualHosts.Text = domains.Count > 0
-                ? $"Virtual Hosts{sslTag}: {string.Join(", ", domains)}"
-                : $"Virtual Hosts (.test){sslTag}: ninguno detectado";
+            TxtVirtualHostsHeader.Text = $"Virtual Hosts (.test){sslTag}";
+            LstVirtualHosts.ItemsSource = domains;
+            TxtNoVirtualHosts.Visibility = domains.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void PrepareNginxAndHosts()
