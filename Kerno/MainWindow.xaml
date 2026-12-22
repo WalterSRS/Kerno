@@ -8,9 +8,8 @@
         SizeToContent="Height"
         Width="460"
         ResizeMode="CanMinimize"
-        WindowStartupLocation="CenterScreen"
-        Background="#F8FAFC">
-    <Grid Margin="24">
+        WindowStartupLocation="CenterScreen">
+    <Grid Margin="22,18,22,18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -21,28 +20,28 @@
         </Grid.RowDefinitions>
 
         <!-- Encabezado -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,18">
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
             <TextBlock Text="Kerno"
-                       FontSize="22"
-                       FontWeight="Bold"
-                       Foreground="#0F172A" />
+                       FontSize="24"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
             <TextBlock Text="Entorno de desarrollo local portátil"
                        FontSize="12"
-                       Foreground="#64748B"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                        Margin="0,2,0,0" />
         </StackPanel>
 
         <!-- Lista de servicios -->
         <Border Grid.Row="1"
-                Background="White"
-                BorderBrush="#E2E8F0"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1"
                 CornerRadius="8"
                 Padding="16,12"
                 VerticalAlignment="Top">
             <StackPanel>
                 <!-- Nginx -->
-                <Grid Margin="0,4,0,12">
+                <Grid Margin="0,2,0,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -61,10 +60,10 @@
                         <TextBlock Text="Nginx"
                                    FontSize="14"
                                    FontWeight="SemiBold"
-                                   Foreground="#1E293B" />
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                         <TextBlock Text="Puerto 80"
                                    FontSize="11"
-                                   Foreground="#64748B" />
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
 
                     <Button x:Name="BtnNginx"
@@ -75,10 +74,10 @@
                             Click="BtnNginx_Click" />
                 </Grid>
 
-                <Separator Background="#F1F5F9" Margin="0,0,0,12" />
+                <Separator Background="{DynamicResource DividerStrokeColorDefaultBrush}" Margin="0,0,0,10" />
 
                 <!-- PHP -->
-                <Grid Margin="0,0,0,12">
+                <Grid Margin="0,0,0,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -97,10 +96,10 @@
                         <TextBlock Text="PHP (FastCGI)"
                                    FontSize="14"
                                    FontWeight="SemiBold"
-                                   Foreground="#1E293B" />
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                         <TextBlock Text="Puerto 9000"
                                    FontSize="11"
-                                   Foreground="#64748B" />
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
 
                     <Button x:Name="BtnPhp"
@@ -111,10 +110,10 @@
                             Click="BtnPhp_Click" />
                 </Grid>
 
-                <Separator Background="#F1F5F9" Margin="0,0,0,12" />
+                <Separator Background="{DynamicResource DividerStrokeColorDefaultBrush}" Margin="0,0,0,10" />
 
                 <!-- MariaDB / MySQL (opcional) -->
-                <Grid Margin="0,0,0,4">
+                <Grid Margin="0,0,0,2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -134,11 +133,11 @@
                                    Text="MariaDB / MySQL"
                                    FontSize="14"
                                    FontWeight="SemiBold"
-                                   Foreground="#1E293B" />
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                         <TextBlock x:Name="TxtDatabaseStatus"
                                    Text="No detectado (bin/mariadb o bin/mysql)"
                                    FontSize="11"
-                                   Foreground="#64748B" />
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
 
                     <Button x:Name="BtnDatabase"
@@ -156,10 +155,11 @@
         <Button x:Name="BtnMaster"
                 Grid.Row="2"
                 Content="Iniciar todo"
+                Style="{DynamicResource AccentButtonStyle}"
                 Height="40"
                 FontSize="14"
                 FontWeight="SemiBold"
-                Margin="0,16,0,10"
+                Margin="0,14,0,10"
                 Click="BtnMaster_Click" />
 
         <!-- Accesos rápidos -->
@@ -225,7 +225,7 @@
                    Grid.Row="5"
                    Text="Virtual Hosts (.test): ninguno detectado"
                    FontSize="11"
-                   Foreground="#64748B"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                    Margin="0,12,0,0"
                    TextTrimming="CharacterEllipsis" />
     </Grid>
