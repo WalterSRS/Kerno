@@ -1,0 +1,224 @@
+<Window x:Class="Kerno.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="Kerno"
+        SizeToContent="Height"
+        Width="460"
+        ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen"
+        Background="#F8FAFC">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Encabezado -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,18">
+            <TextBlock Text="Kerno"
+                       FontSize="22"
+                       FontWeight="Bold"
+                       Foreground="#0F172A" />
+            <TextBlock Text="Entorno de desarrollo local portátil"
+                       FontSize="12"
+                       Foreground="#64748B"
+                       Margin="0,2,0,0" />
+        </StackPanel>
+
+        <!-- Lista de servicios -->
+        <Border Grid.Row="1"
+                Background="White"
+                BorderBrush="#E2E8F0"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="16,12"
+                VerticalAlignment="Top">
+            <StackPanel>
+                <!-- Nginx -->
+                <Grid Margin="0,4,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Ellipse x:Name="StatusNginx"
+                             Grid.Column="0"
+                             Width="10"
+                             Height="10"
+                             Fill="#9CA3AF"
+                             VerticalAlignment="Center"
+                             Margin="0,0,12,0" />
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Nginx"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="#1E293B" />
+                        <TextBlock Text="Puerto 80"
+                                   FontSize="11"
+                                   Foreground="#64748B" />
+                    </StackPanel>
+
+                    <Button x:Name="BtnNginx"
+                            Grid.Column="2"
+                            Content="Iniciar"
+                            Width="96"
+                            Height="32"
+                            Click="BtnNginx_Click" />
+                </Grid>
+
+                <Separator Background="#F1F5F9" Margin="0,0,0,12" />
+
+                <!-- PHP -->
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Ellipse x:Name="StatusPhp"
+                             Grid.Column="0"
+                             Width="10"
+                             Height="10"
+                             Fill="#9CA3AF"
+                             VerticalAlignment="Center"
+                             Margin="0,0,12,0" />
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="PHP (FastCGI)"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="#1E293B" />
+                        <TextBlock Text="Puerto 9000"
+                                   FontSize="11"
+                                   Foreground="#64748B" />
+                    </StackPanel>
+
+                    <Button x:Name="BtnPhp"
+                            Grid.Column="2"
+                            Content="Iniciar"
+                            Width="96"
+                            Height="32"
+                            Click="BtnPhp_Click" />
+                </Grid>
+
+                <Separator Background="#F1F5F9" Margin="0,0,0,12" />
+
+                <!-- MariaDB / MySQL (opcional) -->
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Ellipse x:Name="StatusDatabase"
+                             Grid.Column="0"
+                             Width="10"
+                             Height="10"
+                             Fill="#9CA3AF"
+                             VerticalAlignment="Center"
+                             Margin="0,0,12,0" />
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtDatabaseName"
+                                   Text="MariaDB / MySQL"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="#1E293B" />
+                        <TextBlock x:Name="TxtDatabaseStatus"
+                                   Text="No detectado (bin/mariadb o bin/mysql)"
+                                   FontSize="11"
+                                   Foreground="#64748B" />
+                    </StackPanel>
+
+                    <Button x:Name="BtnDatabase"
+                            Grid.Column="2"
+                            Content="Iniciar"
+                            Width="96"
+                            Height="32"
+                            IsEnabled="False"
+                            Click="BtnDatabase_Click" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Botón maestro -->
+        <Button x:Name="BtnMaster"
+                Grid.Row="2"
+                Content="Iniciar todo"
+                Height="40"
+                FontSize="14"
+                FontWeight="SemiBold"
+                Margin="0,16,0,10"
+                Click="BtnMaster_Click" />
+
+        <!-- Accesos rápidos -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Button x:Name="BtnOpenWeb"
+                    Grid.Column="0"
+                    Content="Web (localhost)"
+                    Height="32"
+                    Click="BtnOpenWeb_Click" />
+
+            <Button x:Name="BtnOpenWww"
+                    Grid.Column="2"
+                    Content="Carpeta www"
+                    Height="32"
+                    Click="BtnOpenWww_Click" />
+
+            <Button x:Name="BtnOpenTerminal"
+                    Grid.Column="4"
+                    Content="Terminal"
+                    Height="32"
+                    Click="BtnOpenTerminal_Click" />
+        </Grid>
+
+        <!-- Recarga y Logs -->
+        <Grid Grid.Row="4" Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Button x:Name="BtnReloadSites"
+                    Grid.Column="0"
+                    Content="Recargar .test"
+                    Height="32"
+                    Click="BtnReloadSites_Click" />
+
+            <Button x:Name="BtnOpenLogs"
+                    Grid.Column="2"
+                    Content="Logs (error.log)"
+                    Height="32"
+                    Click="BtnOpenLogs_Click" />
+        </Grid>
+
+        <!-- Virtual Hosts detectados -->
+        <TextBlock x:Name="TxtVirtualHosts"
+                   Grid.Row="5"
+                   Text="Virtual Hosts (.test): ninguno detectado"
+                   FontSize="11"
+                   Foreground="#64748B"
+                   Margin="0,12,0,0"
+                   TextTrimming="CharacterEllipsis" />
+    </Grid>
+</Window>
