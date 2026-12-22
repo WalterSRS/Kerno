@@ -14,6 +14,7 @@ namespace Kerno
         private readonly NginxConfigService _nginxConfig;
         private readonly SslCertificateService _sslService;
         private readonly HostsFileService _hostsFile;
+        private readonly ProjectScaffoldService _projectScaffold;
         private readonly QuickActionsService _quickActions;
         private readonly TrayIconService _trayIcon;
         private readonly ProcessManager _nginx;
@@ -30,6 +31,7 @@ namespace Kerno
             _sslService = new SslCertificateService(baseDir);
             _nginxConfig.EnsureConfig(_sslService.GetExistingCertificates());
             _hostsFile = new HostsFileService();
+            _projectScaffold = new ProjectScaffoldService(baseDir);
             _quickActions = new QuickActionsService(baseDir);
 
             string nginxDir = Path.Combine(baseDir, "bin", "nginx");
@@ -138,6 +140,48 @@ namespace Kerno
         private void BtnOpenTerminal_Click(object sender, RoutedEventArgs e)
         {
             RunQuickAction(() => _quickActions.OpenTerminal());
+        }
+
+        private async void BtnNewSite_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new CreateProjectWindow(ActiveWebScheme, _projectScaffold.IsComposerAvailable)
+            {
+                Owner = this
+            };
+
+            if (dialog.ShowDialog() != true)
+            {
+                return;
+            }
+
+            BtnNewSite.IsEnabled = false;
+            try
+            {
+                var (ok, domain, message) = await _projectScaffold.CreateProjectAsync(dialog.ProjectName, dialog.SelectedTemplate);
+                if (!ok || string.IsNullOrEmpty(domain))
+                {
+                    MessageBox.Show(message, "Kerno", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                PrepareNginxAndHosts();
+
+                if (_nginx.IsRunning)
+                {
+                    var (reloadOk, reloadMessage) = _nginxConfig.ReloadNginx();
+                    if (!reloadOk)
+                    {
+                        MessageBox.Show(reloadMessage, "Kerno", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                }
+
+                UpdateUiState();
+                RunQuickAction(() => _quickActions.OpenBrowser($"{ActiveWebScheme}://{domain}"));
+            }
+            finally
+            {
+                BtnNewSite.IsEnabled = true;
+            }
         }
 
         private void BtnReloadSites_Click(object sender, RoutedEventArgs e)
