@@ -15,11 +15,13 @@ namespace Kerno
         private readonly SslCertificateService _sslService;
         private readonly HostsFileService _hostsFile;
         private readonly ProjectScaffoldService _projectScaffold;
+        private readonly MariaDbInstallerService _mariaDbInstaller;
         private readonly QuickActionsService _quickActions;
         private readonly TrayIconService _trayIcon;
         private readonly ProcessManager _nginx;
         private readonly ProcessManager _php;
-        private readonly ProcessManager? _database;
+        private ProcessManager? _database;
+        private bool _isInstallingDatabase;
 
         public MainWindow()
         {
@@ -32,6 +34,7 @@ namespace Kerno
             _nginxConfig.EnsureConfig(_sslService.GetExistingCertificates());
             _hostsFile = new HostsFileService();
             _projectScaffold = new ProjectScaffoldService(baseDir);
+            _mariaDbInstaller = new MariaDbInstallerService(baseDir);
             _quickActions = new QuickActionsService(baseDir);
 
             string nginxDir = Path.Combine(baseDir, "bin", "nginx");
@@ -91,10 +94,11 @@ namespace Kerno
             ToggleService(_php);
         }
 
-        private void BtnDatabase_Click(object sender, RoutedEventArgs e)
+        private async void BtnDatabase_Click(object sender, RoutedEventArgs e)
         {
             if (_database == null)
             {
+                await InstallMariaDbAsync();
                 return;
             }
 
@@ -109,6 +113,40 @@ namespace Kerno
             }
 
             ToggleService(_database);
+        }
+
+        private async Task InstallMariaDbAsync()
+        {
+            if (_isInstallingDatabase)
+            {
+                return;
+            }
+
+            _isInstallingDatabase = true;
+            BtnDatabase.IsEnabled = false;
+            BtnDatabase.Content = "Instalando...";
+
+            var progress = new Progress<string>(status => TxtDatabaseStatus.Text = status);
+
+            try
+            {
+                var (ok, message) = await _mariaDbInstaller.InstallLatestStableAsync(progress);
+                _database = DatabaseService.CreateIfInstalled();
+
+                if (ok)
+                {
+                    MessageBox.Show(message, "Kerno", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                else
+                {
+                    MessageBox.Show(message, "Kerno", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+            finally
+            {
+                _isInstallingDatabase = false;
+                UpdateUiState();
+            }
         }
 
         private void BtnMaster_Click(object sender, RoutedEventArgs e)
@@ -314,10 +352,13 @@ namespace Kerno
             else
             {
                 TxtDatabaseName.Text = "MariaDB / MySQL";
-                TxtDatabaseStatus.Text = "No detectado (bin/mariadb o bin/mysql)";
+                if (!_isInstallingDatabase)
+                {
+                    TxtDatabaseStatus.Text = "No detectado (bin/mariadb o bin/mysql)";
+                }
                 StatusDatabase.Fill = StoppedBrush;
-                BtnDatabase.Content = "Iniciar";
-                BtnDatabase.IsEnabled = false;
+                BtnDatabase.Content = _isInstallingDatabase ? "Instalando..." : "Instalar";
+                BtnDatabase.IsEnabled = !_isInstallingDatabase;
             }
 
             bool allRunning = AreAllAvailableServicesRunning;
