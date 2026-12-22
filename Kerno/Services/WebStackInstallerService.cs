@@ -9,6 +9,7 @@ namespace Kerno.Services
         private const string NginxDownloadPageUrl = "https://nginx.org/en/download.html";
         private const string PhpReleasesJsonUrl = "https://windows.php.net/downloads/releases/releases.json";
         private const string PhpReleasesBaseUrl = "https://windows.php.net/downloads/releases/";
+        private const string ComposerStablePharUrl = "https://getcomposer.org/composer-stable.phar";
 
         private readonly string _baseDirectory;
 
@@ -19,9 +20,14 @@ namespace Kerno.Services
 
         public string NginxDirectory => Path.Combine(_baseDirectory, "bin", "nginx");
         public string PhpDirectory => Path.Combine(_baseDirectory, "bin", "php");
+        public string PhpIniPath => Path.Combine(PhpDirectory, "php.ini");
+        public string ComposerDirectory => Path.Combine(_baseDirectory, "bin", "composer");
 
         public bool IsNginxInstalled => File.Exists(Path.Combine(NginxDirectory, "nginx.exe"));
         public bool IsPhpInstalled => File.Exists(Path.Combine(PhpDirectory, "php-cgi.exe"));
+        public bool IsComposerInstalled =>
+            File.Exists(Path.Combine(ComposerDirectory, "composer.phar")) ||
+            File.Exists(Path.Combine(ComposerDirectory, "composer.bat"));
 
         [GeneratedRegex(@"/download/nginx-(\d+\.\d+\.\d+)\.zip")]
         private static partial Regex NginxZipRegex();
@@ -96,6 +102,42 @@ namespace Kerno.Services
             finally
             {
                 PackageDownloadHelper.TryDeleteFile(tempZip);
+            }
+        }
+
+        public async Task<(bool Ok, string Message)> InstallComposerAsync(
+            IProgress<string>? progress = null,
+            CancellationToken cancellationToken = default)
+        {
+            Directory.CreateDirectory(ComposerDirectory);
+            string tempPhar = Path.Combine(Path.GetTempPath(), $"kerno-composer-{Guid.NewGuid():N}.phar");
+            string pharPath = Path.Combine(ComposerDirectory, "composer.phar");
+            string batPath = Path.Combine(ComposerDirectory, "composer.bat");
+
+            try
+            {
+                progress?.Report("Descargando Composer...");
+                await PackageDownloadHelper.DownloadFileAsync(ComposerStablePharUrl, tempPhar, "Composer", progress, cancellationToken);
+
+                if (new FileInfo(tempPhar).Length < 100_000)
+                {
+                    return (false, "El archivo descargado de Composer no es válido.");
+                }
+
+                File.Move(tempPhar, pharPath, overwrite: true);
+
+                const string batContent = "@echo off\r\n\"%~dp0..\\php\\php.exe\" \"%~dp0composer.phar\" %*\r\n";
+                await File.WriteAllTextAsync(batPath, batContent, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), cancellationToken);
+
+                return (true, "Composer instalado correctamente en bin/composer/.");
+            }
+            catch (Exception ex)
+            {
+                return (false, $"Error al instalar Composer: {ex.Message}");
+            }
+            finally
+            {
+                PackageDownloadHelper.TryDeleteFile(tempPhar);
             }
         }
 
