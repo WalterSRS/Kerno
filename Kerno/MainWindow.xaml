@@ -106,7 +106,8 @@
                                            FontSize="14"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
-                                <TextBlock Text="Puerto 80"
+                                <TextBlock x:Name="TxtNginxStatus"
+                                           Text="Puerto 80"
                                            FontSize="11.5"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                             </StackPanel>
@@ -142,7 +143,8 @@
                                            FontSize="14"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
-                                <TextBlock Text="Puerto 9000"
+                                <TextBlock x:Name="TxtPhpStatus"
+                                           Text="Puerto 9000"
                                            FontSize="11.5"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                             </StackPanel>
