@@ -302,8 +302,41 @@ namespace Kerno
             }
             finally
             {
-                BtnOpenDbAdmin.Content = "Administrar BD (Adminer)";
+                BtnOpenDbAdmin.Content = "Administrar BD";
                 BtnOpenDbAdmin.IsEnabled = true;
+            }
+        }
+
+        private void BtnOpenPhpIni_Click(object sender, RoutedEventArgs e)
+        {
+            RunQuickAction(() =>
+            {
+                var (ok, message) = _quickActions.OpenPhpIni(_webStackInstaller.PhpIniPath);
+                if (!ok)
+                {
+                    MessageBox.Show(message, "Kerno", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+            });
+        }
+
+        private async void BtnComposer_Click(object sender, RoutedEventArgs e)
+        {
+            BtnComposer.IsEnabled = false;
+            var progress = new Progress<string>(status => BtnComposer.Content = status);
+
+            try
+            {
+                var (ok, message) = await _webStackInstaller.InstallComposerAsync(progress);
+                MessageBox.Show(
+                    message,
+                    "Kerno",
+                    MessageBoxButton.OK,
+                    ok ? MessageBoxImage.Information : MessageBoxImage.Warning
+                );
+            }
+            finally
+            {
+                UpdateUiState();
             }
         }
 
@@ -536,6 +569,8 @@ namespace Kerno
 
             BtnMaster.Content = allRunning ? "Detener todo" : "Iniciar todo";
             BtnTheme.Content = ThemeService.CurrentTheme == AppTheme.Dark ? "Tema: Oscuro" : "Tema: Claro";
+            BtnComposer.Content = _webStackInstaller.IsComposerInstalled ? "Actualizar Composer" : "Instalar Composer";
+            BtnComposer.IsEnabled = true;
             _trayIcon.UpdateState(allRunning, domains);
 
             string sslTag = _sslService.HasCertificates ? " (HTTPS)" : string.Empty;

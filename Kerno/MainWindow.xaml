@@ -231,6 +231,8 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="8" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="8" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -283,10 +285,24 @@
                             <Button x:Name="BtnOpenDbAdmin"
                                     Grid.Row="6"
                                     Grid.Column="0"
-                                    Grid.ColumnSpan="3"
-                                    Content="Administrar BD (Adminer)"
+                                    Content="Administrar BD"
                                     Height="32"
                                     Click="BtnOpenDbAdmin_Click" />
+
+                            <Button x:Name="BtnOpenPhpIni"
+                                    Grid.Row="6"
+                                    Grid.Column="2"
+                                    Content="Editar php.ini"
+                                    Height="32"
+                                    Click="BtnOpenPhpIni_Click" />
+
+                            <Button x:Name="BtnComposer"
+                                    Grid.Row="8"
+                                    Grid.Column="0"
+                                    Grid.ColumnSpan="3"
+                                    Content="Instalar Composer"
+                                    Height="32"
+                                    Click="BtnComposer_Click" />
                         </Grid>
                     </StackPanel>
                 </Border>
