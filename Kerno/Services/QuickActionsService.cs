@@ -82,5 +82,21 @@ namespace Kerno.Services
 
             return (true, "Log abierto.");
         }
+
+        public (bool Ok, string Message) OpenPhpIni(string phpIniPath)
+        {
+            if (!File.Exists(phpIniPath))
+            {
+                return (false, "No se encontró php.ini en bin/php/ (instala PHP primero).");
+            }
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = phpIniPath,
+                UseShellExecute = true
+            });
+
+            return (true, "php.ini abierto.");
+        }
     }
 }
